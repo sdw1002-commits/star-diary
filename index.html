@@ -199,6 +199,13 @@ td.cell.rest{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(
 .ops .btn{padding:4px 10px}
 .btn.danger{color:var(--bad)}
 .picker{background:var(--panel);color:var(--ink);border-radius:18px;padding:16px;width:min(640px,100%);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.gem{border:2px solid var(--accent);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.gem-t{font-size:16px}
+.gem-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.gem-steps li{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.gem-steps li span{flex:1;min-width:200px;word-break:keep-all}
+.gem-steps .btn{text-decoration:none;white-space:nowrap}
+#gemPrompt{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical;width:100%}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
 .pgrid button{border:2px solid var(--line);border-radius:10px;padding:2px;background:#fff;aspect-ratio:1}
 .pgrid button:hover,.pgrid button.sel{border-color:var(--accent)}
@@ -408,7 +415,16 @@ input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var
 <div class="ov" id="cardOv" hidden><div class="bigcard" id="bigCard" role="dialog" aria-modal="true" aria-label="카드 크게 보기"></div></div>
 <div class="ov" id="pickOv" hidden><div class="picker" role="dialog" aria-modal="true" aria-label="그림 고르기">
   <div class="row"><h2>그림 고르기</h2><span class="sp"></span><button class="btn" id="pickClose">닫기</button></div>
-  <div class="row"><label for="upFile" class="btn" style="flex-direction:row;color:var(--ink);font-size:15px;align-items:center">내 사진 올리기<input id="upFile" type="file" accept="image/*" style="display:none"></label><button class="btn" id="pickNone">그림 없이</button><span class="hint">올린 사진은 작게 줄여서 저장돼요</span></div>
+  <div class="gem">
+    <b class="gem-t">제미나이로 새 그림 만들기</b>
+    <ol class="gem-steps">
+      <li><span>아래 문장을 복사해요</span><button type="button" class="btn" id="gemCopy">문장 복사</button></li>
+      <li><span>제미나이에 붙여 넣고 그림을 만든 뒤, 그림을 길게 눌러 <b>사진에 저장</b>해요</span><a class="btn" id="gemOpen" href="https://gemini.google.com/app" target="_blank" rel="noopener">제미나이 열기</a></li>
+      <li><span>돌아와서 저장한 그림을 골라요</span><label for="upFile" class="btn primary" style="flex-direction:row;font-size:15px;align-items:center">사진에서 가져오기<input id="upFile" type="file" accept="image/*" style="display:none"></label></li>
+    </ol>
+    <textarea id="gemPrompt" rows="4" aria-label="제미나이에 보낼 문장"></textarea>
+  </div>
+  <div class="row"><button class="btn" id="pickNone">그림 없이</button><span class="hint">가져온 그림은 정사각형으로 잘라 작게 줄여서 저장돼요. 기존 그림에서 고르려면 아래에서 누르세요.</span></div>
   <div class="pgrid" id="pgrid"></div>
 </div></div>
 
@@ -597,7 +613,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){cardOv.hidden=true;
 S.ecat='basic'; let pickTarget=null, addImg=null;
 const IMGS=['b01.svg','b05.svg','b10.svg'].concat(Array.from({length:50},(_,i)=>String(i+1).padStart(2,'0')+'.jpg').filter(f=>f!=='31.jpg')).map(f=>'img/'+f);
 function saveCfg(){const cats={};ALLCATS.forEach(c=>cats[c.id]=c.items.map(({id,name,sub,img,off,days})=>days?({id,name,sub,img,off,days}):({id,name,sub,img,off})));const enabled=ENABLED.slice();
-  loadCats({cats,enabled}); render(); queueWrite('config/items',()=>({cats,enabled}));}
+  loadCats({cats,enabled}); render(); queueWrite('config/items',()=>({cats,enabled}));
+  if(JSON.stringify(cats).length>650000)setTimeout(()=>setStatus('가져온 그림이 많아 저장 공간이 거의 찼어요. 안 쓰는 그림은 기존 그림으로 바꿔 주세요',true),600);}
 function renderEdit(){
   eTabs.innerHTML=ALLCATS.map(c=>`<label class="tabset" style="--c:var(--c-${c.id})"><input type="checkbox" data-en="${c.id}" ${ENABLED.includes(c.id)?'checked':''}> ${c.name}</label>`).join('');
   eChips.innerHTML=ALLCATS.map(c=>`<button class="chip${c.id===S.ecat?' on':''}" style="--c:var(--c-${c.id});--t:var(--t-${c.id})" data-ecat="${c.id}">${c.name}<b>${act(c).length}</b></button>`).join('');
@@ -639,7 +656,11 @@ document.addEventListener('click',e=>{
   const pi=e.target.closest('[data-img]'); if(pi){setPicked(pi.dataset.img);return}
 });
 addImgBtn.onclick=()=>{pickTarget='__add';openPicker()};
+function gemText(name,sub){name=(name||'').trim()||'새 습관';sub=(sub||'').replace(/\s+/g,' ').trim();
+  return `6살 남자아이가 "${name}"${sub?`(${sub})`:''} 하는 모습을 그려 주세요.\n그림체: 귀여운 아동 그림책 스타일, 굵고 부드러운 검은 외곽선, 밝고 따뜻한 단색 채색, 흰 배경, 정사각형(1:1).\n아이: 짧은 검은 머리, 발그레한 볼, 웃는 얼굴, 하늘색 반팔 티셔츠와 남색 반바지.\n글자·말풍선·숫자는 넣지 마세요.`}
+gemCopy.onclick=async()=>{try{await navigator.clipboard.writeText(gemPrompt.value);gemCopy.textContent='복사했어요!';setTimeout(()=>gemCopy.textContent='문장 복사',1800)}catch(_){gemPrompt.focus();gemPrompt.select();setStatus('문장을 길게 눌러 복사해 주세요',true)}};
 function openPicker(){const cur=pickTarget==='__add'?addImg:(findItem(pickTarget)||{}).it?.img;
+  {const it=pickTarget==='__add'?{name:addName.value,sub:addSub.value}:(findItem(pickTarget)||{}).it||{};gemPrompt.value=gemText(it.name,it.sub)}
   pgrid.innerHTML=IMGS.map(src=>`<button type="button" data-img="${src}" class="${src===cur?'sel':''}"><img src="${src}" alt="" loading="lazy"></button>`).join('');pickOv.hidden=false}
 function setPicked(src){pickOv.hidden=true;
   if(pickTarget==='__add'){addImg=src;renderEdit();return}
@@ -648,8 +669,8 @@ pickClose.onclick=()=>pickOv.hidden=true; pickNone.onclick=()=>setPicked(null);
 pickOv.addEventListener('click',e=>{if(e.target===pickOv)pickOv.hidden=true});
 upFile.onchange=()=>{const file=upFile.files&&upFile.files[0];upFile.value='';if(!file)return;
   const url=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const n=240,c=document.createElement('canvas');c.width=n;c.height=n;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n,n);
-    const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(url);setPicked(c.toDataURL('image/jpeg',0.8))};
+  im.onload=()=>{const n=360,c=document.createElement('canvas');c.width=n;c.height=n;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n,n);
+    const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(url);setPicked(c.toDataURL('image/jpeg',0.78))};
   im.onerror=()=>{URL.revokeObjectURL(url);setStatus('그림을 읽지 못했어요',true)};im.src=url};
 addForm.addEventListener('submit',e=>{e.preventDefault();if(!needWrite())return;const name=addName.value.trim();if(!name)return;
   const cat=ALLCATS.find(c=>c.id===S.ecat);cat.items.push({id:'x'+Date.now().toString(36),name:name.slice(0,60),sub:addSub.value.trim().slice(0,120),img:addImg,off:false});
