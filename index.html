@@ -189,6 +189,13 @@ thead th.nm{background:var(--t);padding-left:12px}
 .er textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;resize:vertical;min-height:38px;width:100%}
 .er input{width:100%}
 .ops{display:flex;gap:4px}
+.edays{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-left:56px}
+.dchip{min-width:40px;min-height:36px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.dchip.on{background:var(--c);border-color:var(--c);color:#fff}
+.btn.small{padding:4px 10px;min-height:32px;font-size:13px}
+td.cell.rest{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.08) 6px 12px)}
+.restmark{color:var(--muted);opacity:.6;font-size:18px}
+.dtag{display:block;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.5px}
 .ops .btn{padding:4px 10px}
 .btn.danger{color:var(--bad)}
 .picker{background:var(--panel);color:var(--ink);border-radius:18px;padding:16px;width:min(640px,100%);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -417,7 +424,7 @@ const DEF=[
 let CATS=[],ALLCATS=[],HAB={},ENABLED=['basic','manner','home','study'];
 function loadCats(cfg){
   CATS=DEF.map(c=>{const saved=cfg&&cfg.cats&&Array.isArray(cfg.cats[c.id])?cfg.cats[c.id]:null;
-    const items=(saved||c.items).filter(it=>it&&typeof it.id==='string'&&typeof it.name==='string').map(it=>({id:it.id,name:String(it.name).slice(0,60),sub:typeof it.sub==='string'?it.sub.slice(0,120):'',img:typeof it.img==='string'?it.img:null,off:it.off===true}));
+    const items=(saved||c.items).filter(it=>it&&typeof it.id==='string'&&typeof it.name==='string').map(it=>({id:it.id,name:String(it.name).slice(0,60),sub:typeof it.sub==='string'?it.sub.slice(0,120):'',img:typeof it.img==='string'?it.img:null,off:it.off===true,days:(Array.isArray(it.days)&&it.days.length===7&&it.days.some(Boolean)&&!it.days.every(Boolean))?it.days.map(Boolean):null}));
     return {id:c.id,name:c.name,star:c.star,items}});
   HAB={};CATS.forEach(c=>c.items.forEach(it=>HAB[it.id]={...it,cat:c}));
   if(cfg&&Array.isArray(cfg.enabled)){const e=cfg.enabled.filter(x=>DEF.some(c=>c.id===x));if(e.length)ENABLED=e}
@@ -426,6 +433,9 @@ function loadCats(cfg){
 }
 loadCats(null);
 const act=cat=>cat.items.filter(i=>!i.off);
+const dayOn=(it,i)=>!it||!it.days||!!it.days[i];
+const dayCnt=it=>it&&it.days?it.days.filter(Boolean).length:7;
+const dayTxt=it=>it&&it.days?DAYS.filter((_,i)=>it.days[i]).join('·'):'';
 function thumb(it,cls){const c=cls||'thumb';return it.img&&/^(img\/[\w.]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/.test(it.img)?`<img class="${c}" src="${it.img}" alt="">`:`<span class="${c}">${esc((it.name||'?').replace(/["“”]/g,'')[0]||'?')}</span>`}
 const WON=10, SPEND_MIN=10000;
 const DAYS=['월','화','수','목','금','토','일'];
@@ -500,8 +510,9 @@ function renderCheck(){
   const dayCat=[0,0,0,0,0,0,0]; let catTot=0;
   act(cat).forEach(it=>{const id=it.id,name=it.name;
     let row=0;
-    h+=`<tr><td class="nm"><button class="hab" data-card="${id}" aria-label="${esc(name)} 카드 크게 보기">${thumb(it)}<span class="n">${esc(name)}</span><span class="pp">★${cat.star}</span></button></td>`;
+    h+=`<tr><td class="nm"><button class="hab" data-card="${id}" aria-label="${esc(name)} 카드 크게 보기">${thumb(it)}<span class="n">${esc(name)}${it.days?`<small class="dtag">${dayTxt(it)}</small>`:''}</span><span class="pp">★${cat.star}</span></button></td>`;
     for(let i=0;i<7;i++){const on=isOn(wk,id,i); if(on){row+=cat.star;dayCat[i]+=cat.star}
+      if(!dayOn(it,i)&&!on){h+=`<td class="cell rest${i>=5?' we':''}" title="${DAYS[i]}요일은 쉬는 날"><span class="restmark">–</span></td>`;continue}
       h+=`<td class="cell${i>=5?' we':''}"><button class="tog${on?' done':''}" data-id="${id}" data-i="${i}" aria-pressed="${on}" aria-label="${esc(name)} ${DAYS[i]}요일">${STAR}</button></td>`}
     catTot+=row; h+=`<td class="sum">${row||''}</td></tr>`;
   });
@@ -553,9 +564,10 @@ function renderLevels(cur){
   const before=addDays(basis,-7), twoWeeks=before>=ITEM_START&&hasItems(before);
   lvBasis.textContent='기준: '+md(basis)+' ~ '+md(addDays(basis,6))+(basis===cur?' (이번 주, 진행 중)':'');
   const L=[{k:'습관이 된 것',c:'var(--good)',a:[]},{k:'꾸준히 잘한 것',c:'var(--accent)',a:[]},{k:'조금 더 연습해볼 것',c:'var(--star)',a:[]},{k:'아직 어려운 것',c:'var(--bad)',a:[]}];
-  CATS.forEach(cat=>act(cat).forEach(({id,name})=>{const n=cnt(basis,id),p=cnt(before,id);
-    const lv=(n>=6&&(twoWeeks?p>=6:n===7))?0:n>=5?1:n>=2?2:3; L[lv].a.push({cat,name,n,id})}));
-  levels.innerHTML=L.map(l=>`<div class="lvc" style="--lc:${l.c}"><h3>${l.k}<b>${l.a.length}</b></h3>${l.a.length?l.a.map(h=>`<div class="hx"><i style="background:var(--c-${h.cat.id})"></i><span><button class="lk" data-card="${h.id}">${esc(h.name)}</button></span><em>${h.n}/7</em></div>`).join(''):'<span class="hint">없음</span>'}</div>`).join('');
+  CATS.forEach(cat=>act(cat).forEach(it=>{const {id,name}=it,a=dayCnt(it),n=Math.min(cnt(basis,id),a),p=Math.min(cnt(before,id),a);
+    const sn=n*7/a,sp=p*7/a;
+    const lv=(sn>=6&&(twoWeeks?sp>=6:n===a))?0:sn>=5?1:sn>=2?2:3; L[lv].a.push({cat,name,n,id,a})}));
+  levels.innerHTML=L.map(l=>`<div class="lvc" style="--lc:${l.c}"><h3>${l.k}<b>${l.a.length}</b></h3>${l.a.length?l.a.map(h=>`<div class="hx"><i style="background:var(--c-${h.cat.id})"></i><span><button class="lk" data-card="${h.id}">${esc(h.name)}</button></span><em>${h.n}/${h.a}</em></div>`).join(''):'<span class="hint">없음</span>'}</div>`).join('');
 }
 function renderBank(){
   const b=bank();
@@ -584,7 +596,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){cardOv.hidden=true;
 /* ---------- edit ---------- */
 S.ecat='basic'; let pickTarget=null, addImg=null;
 const IMGS=['b01.svg','b05.svg','b10.svg'].concat(Array.from({length:50},(_,i)=>String(i+1).padStart(2,'0')+'.jpg').filter(f=>f!=='31.jpg')).map(f=>'img/'+f);
-function saveCfg(){const cats={};ALLCATS.forEach(c=>cats[c.id]=c.items.map(({id,name,sub,img,off})=>({id,name,sub,img,off})));const enabled=ENABLED.slice();
+function saveCfg(){const cats={};ALLCATS.forEach(c=>cats[c.id]=c.items.map(({id,name,sub,img,off,days})=>days?({id,name,sub,img,off,days}):({id,name,sub,img,off})));const enabled=ENABLED.slice();
   loadCats({cats,enabled}); render(); queueWrite('config/items',()=>({cats,enabled}));}
 function renderEdit(){
   eTabs.innerHTML=ALLCATS.map(c=>`<label class="tabset" style="--c:var(--c-${c.id})"><input type="checkbox" data-en="${c.id}" ${ENABLED.includes(c.id)?'checked':''}> ${c.name}</label>`).join('');
@@ -596,7 +608,8 @@ function renderEdit(){
     <button type="button" class="thumbbtn" data-pick="${it.id}" aria-label="${esc(it.name)} 그림 바꾸기">${thumb(it)}</button>
     <input aria-label="이름" data-f="name" data-id="${it.id}" value="${esc(it.name)}" maxlength="60">
     <textarea aria-label="설명" data-f="sub" data-id="${it.id}" rows="${Math.max(1,(it.sub.match(/\n/g)||[]).length+1)}" maxlength="120">${esc(it.sub)}</textarea>
-    <div class="ops"><button type="button" class="btn" data-mv="-1" data-id="${it.id}" ${k===0?'disabled':''} aria-label="위로">↑</button><button type="button" class="btn" data-mv="1" data-id="${it.id}" ${k===a.length-1?'disabled':''} aria-label="아래로">↓</button><button type="button" class="btn" data-card="${it.id}">보기</button><button type="button" class="btn danger" data-off="${it.id}">지우기</button></div></div>`).join('')||'<p class="hint">항목이 없어요.</p>';
+    <div class="ops"><button type="button" class="btn" data-mv="-1" data-id="${it.id}" ${k===0?'disabled':''} aria-label="위로">↑</button><button type="button" class="btn" data-mv="1" data-id="${it.id}" ${k===a.length-1?'disabled':''} aria-label="아래로">↓</button><button type="button" class="btn" data-card="${it.id}">보기</button><button type="button" class="btn danger" data-off="${it.id}">지우기</button></div>
+    <div class="edays" role="group" aria-label="${esc(it.name)} 하는 요일"><span class="hint">하는 요일</span>${DAYS.map((d,i)=>`<button type="button" class="dchip${dayOn(it,i)?' on':''}${i>=5?' we':''}" data-dday="${it.id}" data-i="${i}" aria-pressed="${dayOn(it,i)}">${d}</button>`).join('')}${it.days?`<button type="button" class="btn small" data-dall="${it.id}">매일로</button>`:'<span class="hint">매일</span>'}</div></div>`).join('')||'<p class="hint">항목이 없어요.</p>';
   const offs=[];ALLCATS.forEach(c=>c.items.filter(i=>i.off).forEach(i=>offs.push({c,i})));
   offWrap.hidden=!offs.length;
   offList.innerHTML=offs.map(({c,i})=>`<div class="li"><span class="d">${esc(c.name)}</span><span>${esc(i.name)}</span><span class="sp"></span><button class="btn" data-on="${i.id}">되살리기</button></div>`).join('');
@@ -616,6 +629,11 @@ document.addEventListener('click',e=>{
   const mv=e.target.closest('[data-mv]'); if(mv&&needWrite()){const f=findItem(mv.dataset.id);if(!f)return;const a=act(f.c),k=a.indexOf(f.it),t=a[k+Number(mv.dataset.mv)];if(!t)return;
     const i1=f.c.items.indexOf(f.it),i2=f.c.items.indexOf(t);f.c.items[i1]=t;f.c.items[i2]=f.it;saveCfg();return}
   const off=e.target.closest('[data-off]'); if(off&&needWrite()){const f=findItem(off.dataset.off);if(f){f.it.off=true;saveCfg()}return}
+  const dd=e.target.closest('[data-dday]'); if(dd&&needWrite()){const f=findItem(dd.dataset.dday);if(!f)return;const i=+dd.dataset.i;
+    const d=f.it.days?f.it.days.slice():[true,true,true,true,true,true,true];d[i]=!d[i];
+    if(!d.some(Boolean)){setStatus('하루는 꼭 골라 주세요',true);return}
+    dd.blur();f.it.days=d.every(Boolean)?null:d;saveCfg();return}
+  const da=e.target.closest('[data-dall]'); if(da&&needWrite()){da.blur();const f=findItem(da.dataset.dall);if(f){f.it.days=null;saveCfg()}return}
   const on=e.target.closest('[data-on]'); if(on&&needWrite()){const f=findItem(on.dataset.on);if(f){f.it.off=false;saveCfg()}return}
   const pk=e.target.closest('[data-pick]'); if(pk){pickTarget=pk.dataset.pick;openPicker();return}
   const pi=e.target.closest('[data-img]'); if(pi){setPicked(pi.dataset.img);return}
@@ -675,7 +693,7 @@ pStop.onclick=()=>{nFinish()};
 nGoPend.onclick=()=>{chime();bgmStart();nShowPend()};
 const Q1='이현이의 하루가 얼마나 반짝였나요? 별을 세어볼까요?';
 function openNight(withSound){const d=nightDate();N.wk=monday(d);N.di=(d.getDay()+6)%7;
-  N.list=[];CATS.forEach(c=>act(c).forEach(it=>N.list.push(HAB[it.id])));N.i=0;pendLoad();nGoPendUI();
+  N.list=[];CATS.forEach(c=>act(c).forEach(it=>{if(dayOn(it,N.di))N.list.push(HAB[it.id])}));N.i=0;pendLoad();nGoPendUI();
   nDay.textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DAYS[N.di]+'요일';
   night.hidden=false;document.body.style.overflow='hidden';nShow('start');nYes.focus();bgmUI();if(withSound){bgmStart();play('q1',Q1)}}
 function closeNight(){night.hidden=true;BGM.pause();if(VA){VA.onended=null;VA.pause()}document.body.style.overflow='';try{speechSynthesis.cancel()}catch(_){};if(location.hash==='#night')history.replaceState(null,'',location.pathname+location.search+'#check');render()}
