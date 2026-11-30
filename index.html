@@ -193,7 +193,21 @@ thead th.nm{background:var(--t);padding-left:12px}
 .estat{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-left:56px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .estat b{color:var(--ink)}
 .egoal{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-left:56px;font-size:13px;color:var(--muted)}
-.egoal .sep{color:var(--line);margin:0 4px}
+.egoal{flex-direction:column;align-items:stretch;gap:6px}
+.gline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.gl{min-width:96px;color:var(--muted)}
+.gseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.gb{border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;min-width:44px;min-height:34px;padding:0 8px;cursor:pointer}
+.gb:last-child{border-right:0}
+.gb.on{background:var(--accent);color:#fff}
+.gseg.stars{border:0;gap:2px}
+.gseg.stars .gb{border:0;min-width:36px;padding:0 2px;background:transparent}
+.gseg.stars .gb svg{width:28px;height:28px;fill:var(--line);display:block;margin:auto}
+.gseg.stars .gb.lit svg{fill:#F5B700}
+.gseg.stars .gb.on{background:transparent}
+.gval{font-size:15px}
+.eviz{grid-column:1/-1;padding-left:56px;max-width:520px}
+.eviz .hstat{padding:6px 8px}
 .er .egoal input{width:62px;flex:0 0 62px;min-height:32px;padding:2px 6px;text-align:center}
 .egoal .btn{min-height:32px}
 .bigcard.nc.got{box-shadow:0 0 0 4px #FFD54A,0 0 40px rgba(255,213,74,.6)}
@@ -577,7 +591,7 @@ function statBlock(it,mode){const t=habitStats(it),g=t.g;
   let msg;
   if(t.level==='done')msg=`<div class="hmsg done">🏆 습관 완성! 이제 이건 이현이 거야!</div>`;
   else if(t.level==='almost')msg=`<div class="hmsg almost">🌟 습관 거의 완성! 연속 ${g.k-t.streak}일만 더 하면 완성!</div>`;
-  else if(!t.full)msg=`<div class="hmsg">💪 습관 만들기 ${t.weeks.length}주째! ${g.w}주 동안 꾸준히 하면 습관 완성!</div>`;
+  else if(!t.full)msg='';
   else msg=`<div class="hmsg">${t.need-t.wD}일 더 반짝이면 <b>습관 거의 완성</b>!</div>`;
   const pct=Math.min(100,Math.round(t.wD/t.need*100));
   return `<div class="hstat${mode==='kid'?' kid':''}">
@@ -585,6 +599,12 @@ function statBlock(it,mode){const t=habitStats(it),g=t.g;
     <div class="hwks"><div class="hwk hdays"><span class="hl"></span><span class="hs">${DAYS.map(d=>`<em>${d}</em>`).join('')}</span><span class="hn"></span></div>${rows}</div>
     ${t.full?`<div class="hbar" aria-label="목표까지 ${pct}%"><i style="width:${pct}%"></i><span>${t.wD} / ${t.need}일</span></div>`:''}
     ${msg}</div>`}
+const GOPT={w:[2,3,4,6,8],p:[60,70,80,90,100],k:[3,5,7,10,14]};
+function egoalHtml(it,cat){const g=goalOf(it),sn=starNow({...it,cat});
+  const seg=(key,vals,cur,fmt)=>`<span class="gseg">${vals.map(v=>`<button type="button" class="gb${v===cur?' on':''}" data-gk="${key}" data-gv="${v}" data-id="${it.id}" aria-pressed="${v===cur}">${fmt(v)}</button>`).join('')}</span>`;
+  return `<div class="egoal">
+    <div class="gline"><span class="gl">한 번에 받는 별</span><span class="gseg stars">${[1,2,3,4,5].map(v=>`<button type="button" class="gb st${v<=sn?' lit':''}${v===sn?' on':''}" data-gk="s" data-gv="${v}" data-id="${it.id}" aria-label="별 ${v}개" aria-pressed="${v===sn}">${MSTAR}</button>`).join('')}</span><b class="gval">${sn}개</b>${it.stars&&it.stars.length?'':'<span class="hint">(기본)</span>'}</div>
+    <div class="gline"><span class="gl">습관 완성 기준</span>최근 ${seg('w',GOPT.w,g.w,v=>v+'주')} 동안 ${seg('p',GOPT.p,g.p,v=>v+'%')} 이상 + 연속 ${seg('k',GOPT.k,g.k,v=>v+'일')}${it.goal?`<button type="button" class="btn small" data-g0="${it.id}">기본값</button>`:''}</div></div>`}
 function statLine(it){const t=habitStats(it),g=t.g,LV={done:'<span class="stag done">습관 완성 기준 달성</span>',almost:'<span class="stag ready">습관 거의 완성</span>'};
   return `<span><b>${md(t.start)}</b> 시작 · <b>${t.tE}일</b> 중 <b>${t.tD}일</b> 성공${t.tE?` (${Math.round(t.tD/t.tE*100)}%)`:''}</span>
    <span>${t.full?'최근 '+g.w+'주':t.weeks.length+'주째 ('+g.w+'주 기준)'} <b>${t.wD}/${t.wE}일</b> (${Math.round(t.rate*100)}%)</span><span>🔥 연속 <b>${t.streak}일</b></span>${LV[t.level]||''}`}
@@ -755,8 +775,8 @@ function renderEdit(){
     <input aria-label="이름" data-f="name" data-id="${it.id}" value="${esc(it.name)}" maxlength="60">
     <textarea aria-label="설명" data-f="sub" data-id="${it.id}" rows="${Math.max(1,(it.sub.match(/\n/g)||[]).length+1)}" maxlength="120">${esc(it.sub)}</textarea>
     <div class="ops"><button type="button" class="btn" data-mv="-1" data-id="${it.id}" ${k===0?'disabled':''} aria-label="위로">↑</button><button type="button" class="btn" data-mv="1" data-id="${it.id}" ${k===a.length-1?'disabled':''} aria-label="아래로">↓</button><button type="button" class="btn" data-card="${it.id}">보기</button><button type="button" class="btn" data-hist="${it.id}">이력</button>${stBtns(it)}${it.off?'':`<button type="button" class="btn danger" data-off="${it.id}">지우기</button>`}</div>
-    ${S.est!=='ready'?`<div class="estat">${statLine(it)}</div>`:''}
-    ${S.est==='active'||S.est==='ready'?`<div class="egoal"><span>별</span><input type="number" inputmode="numeric" min="1" max="20" data-sn="${it.id}" value="${starNow({...it,cat:cat})}" aria-label="한 번에 받는 별 개수">개${it.stars&&it.stars.length?'':` <span class="hint">(기본)</span>`}<span class="sep">|</span><span>습관 완성 기준:</span>최근 <input type="number" inputmode="numeric" min="1" max="8" data-g="w" data-id="${it.id}" value="${goalOf(it).w}" aria-label="기간(주)">주 중 <input type="number" inputmode="numeric" min="10" max="100" data-g="p" data-id="${it.id}" value="${goalOf(it).p}" aria-label="달성률(%)">% 이상 + 연속 <input type="number" inputmode="numeric" min="1" max="30" data-g="k" data-id="${it.id}" value="${goalOf(it).k}" aria-label="연속 일수">일${it.goal?`<button type="button" class="btn small" data-g0="${it.id}">기본값(4주·80%·5일)</button>`:''}</div>`:''}
+    ${S.est!=='ready'?`<div class="estat">${statLine(it)}</div><div class="eviz">${statBlock({...it,cat},'')}</div>`:''}
+    ${S.est==='active'||S.est==='ready'?egoalHtml(it,cat):''}
     ${S.est==='active'||S.est==='ready'?`<div class="edays" role="group" aria-label="${esc(it.name)} 하는 요일"><span class="hint">하는 요일</span>${DAYS.map((d,i)=>`<button type="button" class="dchip${dayOn(it,i)?' on':''}${i>=5?' we':''}" data-dday="${it.id}" data-i="${i}" aria-pressed="${dayOn(it,i)}">${d}</button>`).join('')}${it.days?`<button type="button" class="btn small" data-dall="${it.id}">매일로</button>`:'<span class="hint">매일</span>'}</div>`:''}</div>`).join('')||`<p class="hint">${esc(cat.name)}에 ${BK.find(b=>b.k===S.est).n} 카드가 없어요.</p>`;
   addImgBtn.innerHTML=addImg?thumb({img:addImg,name:'+'}):'<span class="thumb">+</span>';
   addImgBtn.style.setProperty('--c',`var(--c-${cat.id})`);
@@ -799,6 +819,9 @@ document.addEventListener('click',e=>{
   const ec=e.target.closest('[data-ecat]'); if(ec){S.ecat=ec.dataset.ecat;addImg=null;renderEdit();return}
   const pc=e.target.closest('[data-pcat]'); if(pc){S.ecat=pc.dataset.pcat;S.est=pc.dataset.pst;addImg=null;renderEdit();eStates.scrollIntoView({behavior:'smooth',block:'start'});return}
   const es=e.target.closest('[data-est]'); if(es){S.est=es.dataset.est;renderEdit();return}
+  const gb=e.target.closest('[data-gk]'); if(gb&&needWrite()){gb.blur();const f=findItem(gb.dataset.id);if(!f)return;const k=gb.dataset.gk,v=+gb.dataset.gv;
+    if(k==='s'){const today=ymd(nightDate());let L=(f.it.stars||[]).filter(x=>x.d!==today);const prev=starOn({cat:f.c,stars:L},today);if(v!==prev)L.push({d:today,n:v});f.it.stars=L.length?L:null;saveCfg();setStatus(`'${f.it.name}' 한 번에 별 ${v}개 (오늘부터 적용)`);return}
+    const g={...goalOf(f.it)};g[k]=v;f.it.goal=(g.w===GOAL.w&&g.p===GOAL.p&&g.k===GOAL.k)?null:g;saveCfg();return}
   const g0=e.target.closest('[data-g0]'); if(g0&&needWrite()){g0.blur();const f=findItem(g0.dataset.g0);if(f){f.it.goal=null;saveCfg()}return}
   const hs=e.target.closest('[data-hist]'); if(hs){openHist(hs.dataset.hist);return}
   const sb=e.target.closest('[data-st]'); if(sb&&needWrite()){sb.blur();const f=findItem(sb.dataset.id);if(!f)return;f.it.state=sb.dataset.st;setState(f.it,sb.dataset.st);saveCfg();
