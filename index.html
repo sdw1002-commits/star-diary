@@ -120,7 +120,11 @@ thead th.nm{background:var(--t);padding-left:12px}
 .nbtn:disabled{opacity:.4}
 .nbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .syncbtn{background:#1E8E5A;color:#fff;border-color:#1E8E5A;font-weight:700}
-.syncbtn:disabled{opacity:.6}
+.syncbtn:disabled,.sendbtn:disabled{opacity:.6}
+.sendbtn{background:transparent;border:2px solid #4C8DF0;color:#4C8DF0;font-weight:700}
+.sendbtn.dirty{background:#2F6FD6;border-color:#2F6FD6;color:#fff}
+.sendbtn.pulse{animation:spulse 1s ease 3}
+@keyframes spulse{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(76,141,240,.35)}}
 .nbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .todaybadge{display:inline-flex;align-items:center;gap:4px;background:#FFF6D6;border:2px solid #F5B700;border-radius:999px;padding:4px 14px;font-weight:700;color:#1F2430}
 .todaybadge svg{width:22px;height:22px}.todaybadge b{font-size:22px}.todaybadge .tk{font-size:14px;color:#6B6F80}
@@ -363,7 +367,8 @@ input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var
   <div class="top">
     <h1>이현이의 반짝이는 하루</h1>
     <button class="btn nightbtn" id="goNight">오늘 밤 별 세기</button>
-    <button class="btn syncbtn" id="syncBtn" hidden>완료</button>
+    <button class="btn syncbtn" id="syncBtn">완료</button>
+    <button class="btn sendbtn" id="sendBtn">☁️ 데이터베이스 전송</button>
     <button class="btn" id="connBtn" hidden>기기 연결</button>
     <button class="btn themebtn" id="themeBtn" aria-label="밝은 화면/어두운 화면 바꾸기"></button>
     <span class="todaybadge" id="todayBadge" title="오늘 모은 별"><span class="tk">오늘</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6.1 6.7.8-5 4.6 1.4 6.6L12 17.3l-5.9 3.4 1.4-6.6-5-4.6 6.7-.8z" fill="#F5B700"/></svg><b id="todayN">0</b><span class="tk">개</span></span>
@@ -749,7 +754,7 @@ function renderBank(){
   const outs=(Array.isArray(S.ledger.out)?S.ledger.out:[]).map((o,i)=>({o,i})).reverse();
   outList.innerHTML=outs.length?outs.map(({o,i})=>`<div class="li"><span class="d">${esc(o.d||'')}</span><span>${esc(o.memo||'')}</span><span class="a down">-${won(Number(o.amt)||0)}</span><button class="x" data-del="${i}" aria-label="이 기록 지우기">지우기</button></div>`).join(''):'<p class="hint">아직 쓴 돈이 없어요.</p>';
 }
-function render(){renderTiles();const v=view();if(v==='check')renderCheck();if(v==='trend')renderTrend();if(v==='bank')renderBank();if(v==='edit')renderEdit()}
+function render(){renderTiles();try{sendUI()}catch(_){}const v=view();if(v==='check')renderCheck();if(v==='trend')renderTrend();if(v==='bank')renderBank();if(v==='edit')renderEdit()}
 function view(){const h=location.hash.slice(1);return ['check','trend','bank','edit'].includes(h)?h:'check'}
 function showView(){const v=view();['check','trend','bank','edit'].forEach(k=>{document.getElementById('v-'+k).hidden=k!==v;document.getElementById('tab-'+k).classList.toggle('on',k===v)});render()}
 
@@ -1056,7 +1061,7 @@ const LDB=(()=>{
         if(p.startsWith('weeks/')&&d&&d.c){const oc=(old&&old.c)||{};new Set([...Object.keys(oc),...Object.keys(d.c)]).forEach(id=>{
           for(let i=0;i<7;i++){const a=+((oc[id]||[])[i]||0),b=+((d.c[id]||[])[i]||0);if(a!==b)meta[p+'#'+id+'#'+i]=n}});
           const ob=(old&&old.bonus)||[],nb=d.bonus||[];for(let i=0;i<7;i++)if((+ob[i]||0)!==(+nb[i]||0))meta[p+'#bonus#'+i]=n}
-        save()},
+        save();try{typeof sendUI==='function'&&sendUI()}catch(_){}},
       onSnapshot:cb=>{const f=()=>cb(mkDoc(p));subs.push(f);setTimeout(f,0)}
     }),
     collection:c=>({onSnapshot:cb=>{const f=()=>{const docs=Object.keys(store).filter(k=>k.startsWith(c+'/')).map(mkDoc);cb({docs,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0)}})
@@ -1084,7 +1089,13 @@ function themeUI(){const d=document.documentElement.getAttribute('data-theme')!=
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#14161D':'#F6F7FB'}
 themeBtn.onclick=()=>{const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(_){}themeUI();render()};
 themeUI();
-function syncUI(){syncBtn.hidden=!FAM;famBox.hidden=!FAM;connBtn.hidden=!!FAM}
+function lastPush(){try{return +localStorage.getItem('lastPush')||0}catch(_){return 0}}
+function dirty(){const lp=lastPush(),T=LDB.times();for(const k in T)if(+T[k]>lp)return true;return false}
+function sendUI(){const d=dirty();sendBtn.classList.toggle('dirty',d);sendBtn.textContent=!FAM?'☁️ 데이터베이스 연결·전송':d?'☁️ 데이터베이스 전송':'☁️ 전송 완료'}
+function syncUI(){famBox.hidden=!FAM;connBtn.hidden=true;sendUI()}
+function askConnect(){const v=prompt('데이터베이스에 연결하려면 받은 연결 링크(또는 코드)를 붙여 넣어 주세요');if(!v)return false;
+  const m=v.trim().match(/(?:family=)?([A-Za-z0-9]{24,64})\s*$/);if(!m){alert('연결 링크가 올바르지 않아요. 링크 전체를 다시 붙여 넣어 주세요.');return false}
+  FAM=m[1];try{localStorage.setItem('family',FAM)}catch(_){}syncUI();return true}
 connBtn.onclick=()=>{const v=prompt('받은 연결 링크(또는 코드)를 붙여 넣어 주세요');if(!v)return;
   const m=v.trim().match(/(?:family=)?([A-Za-z0-9]{24,64})\s*$/);if(!m){alert('연결 링크가 올바르지 않아요. 링크 전체를 다시 붙여 넣어 주세요.');return}
   FAM=m[1];try{localStorage.setItem('family',FAM)}catch(_){}syncUI();setStatus('연결했어요. 다른 기기 기록을 받아오는 중…');syncNow(false)};
@@ -1110,7 +1121,7 @@ function merge(R){const L=LDB.raw(),LT=LDB.times(),d={},t={};let changed=false;
     else{d[k]=L[k];t[k]=lt}});
   return{d,t,changed}}
 let syncing=false;
-async function syncNow(push){if(!FAM||syncing)return;syncing=true;syncBtn.disabled=true;if(push)syncBtn.textContent='맞추는 중…';
+async function syncNow(push){if(!FAM||syncing)return;syncing=true;sendBtn.disabled=true;if(push)sendBtn.textContent='☁️ 보내는 중…';
   try{
     for(let tries=0;tries<3;tries++){
       const R=await fsGet();const M=merge(R);if(M.changed)LDB.apply(M.d,M.t);
@@ -1121,10 +1132,15 @@ async function syncNow(push){if(!FAM||syncing)return;syncing=true;syncBtn.disabl
       if(w.ok)break; if(w.status!==400&&w.status!==409&&w.status!==412)throw new Error('put '+w.status);
       if(tries===2)throw new Error('busy')}
     const hm=new Date().toTimeString().slice(0,5);
-    setStatus(push?'완료! 다른 기기와 기록을 맞췄어요 ('+hm+')':'다른 기기 기록을 받아왔어요 ('+hm+')');
-  }catch(e){setStatus(push?'인터넷 연결을 확인하고 다시 완료를 눌러 주세요':'다른 기기 기록을 받아오지 못했어요',true)}
-  finally{syncing=false;syncBtn.disabled=false;syncBtn.textContent='완료'}}
-syncBtn.onclick=()=>syncNow(true);
+    if(push){try{localStorage.setItem('lastPush',String(Date.now()))}catch(_){}}
+    setStatus(push?'✓ 데이터베이스 전송 완료 ('+hm+') · 다른 기기에서도 같은 기록이 보여요':'다른 기기 기록을 받아왔어요 ('+hm+')');
+  }catch(e){setStatus(push?'전송하지 못했어요. 인터넷 연결을 확인하고 ☁️ 전송을 다시 눌러 주세요':'다른 기기 기록을 받아오지 못했어요',true)}
+  finally{syncing=false;sendBtn.disabled=false;sendUI()}}
+syncBtn.onclick=()=>{const hm=new Date().toTimeString().slice(0,5);
+  try{localStorage.setItem(LSKEY,JSON.stringify(LDB.raw()))}catch(_){}
+  setStatus('✓ 아이패드에 저장했어요 ('+hm+')'+(dirty()?' · 이제 ☁️ 데이터베이스 전송을 눌러 주세요':''));
+  sendUI();if(dirty()){sendBtn.classList.remove('pulse');void sendBtn.offsetWidth;sendBtn.classList.add('pulse')}};
+sendBtn.onclick=()=>{if(!FAM&&!askConnect())return;syncNow(true)};
 famShare.onclick=async()=>{const url=location.origin+location.pathname+'#family='+FAM;
   try{if(navigator.share){await navigator.share({title:'별 기록장 연결',url});return}}catch(_){return}
   try{await navigator.clipboard.writeText(url);setStatus('연결 링크를 복사했어요. 카톡에 붙여 넣어 보내 주세요')}catch(_){prompt('이 링크를 복사해서 보내 주세요',url)}};
@@ -1140,7 +1156,7 @@ bkIn.onclick=()=>bkFile.click();
 bkFile.onchange=async()=>{const f=bkFile.files[0];bkFile.value='';if(!f)return;
   try{const o=JSON.parse(await f.text());if(importStore(o,true))bkMsg.textContent='백업을 불러왔어요.'}catch(_){setStatus('백업 파일을 읽지 못했어요',true)}};
 (()=>{
-  const db=LDB; S.db=db; setStatus(FAM?'기록을 다 넣으면 완료를 눌러 주세요':'기록은 이 아이패드에만 저장돼요'); syncUI(); if(FAM)setTimeout(()=>syncNow(false),300);
+  const db=LDB; S.db=db; setStatus(FAM?'별을 다 넣으면 완료 → ☁️ 전송을 눌러 주세요':'기록은 이 아이패드에 저장돼요 · ☁️ 버튼으로 데이터베이스에 연결할 수 있어요'); syncUI(); if(FAM)setTimeout(()=>syncNow(false),300);
   db.collection('weeks').onSnapshot(snap=>{
     const w={}; snap.docs.forEach(doc=>{if(doc.exists){const v=doc.data();if(v&&typeof v==='object')w[doc.id]=v}});
     S.weeks=w; render();
