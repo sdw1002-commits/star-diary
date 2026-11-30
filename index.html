@@ -166,11 +166,24 @@ thead th.nm{background:var(--t);padding-left:12px}
 .hhead{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:15px;flex-wrap:wrap}
 .hhead b{font-size:18px;color:#B8860B}
 .hfire{background:#FFE3D1;color:#B4530A;border-radius:99px;padding:1px 8px;font-weight:700;font-size:14px}
-.hdots{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px}
-.hdots i{aspect-ratio:1;border-radius:50%;background:#E3E0D5;display:block}
-.hdots i.on{background:#F5B700;box-shadow:0 0 0 1px #D49A00 inset}
-.hdots i.rest{background:transparent;border:1px dashed #CFCABA}
-.hdots i.today{background:#fff;border:2px solid #F5B700}
+.hwks{display:flex;flex-direction:column;gap:2px}
+.hwk{display:grid;grid-template-columns:52px 1fr 22px;align-items:center;gap:4px;padding:2px 4px;border-radius:8px}
+.hwk .hl{font-size:11px;color:#8A8577;white-space:nowrap}
+.hwk .hn{font-size:13px;font-weight:700;text-align:right;color:#8A8577}
+.hwk .hs{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;justify-items:center}
+.hwk .hs i{width:20px;height:20px;display:block;fill:#DDD8CA}
+.hwk .hs i svg{width:100%;height:100%;display:block}
+.hwk .hs i.on{fill:#F5B700;filter:drop-shadow(0 0 2px rgba(245,183,0,.5))}
+.hwk .hs i.rest{fill:transparent;stroke:#CFCABA;stroke-width:1.2;stroke-dasharray:2 2}
+.hwk .hs i.rest svg path,.hwk .hs i.fut svg path{stroke:inherit}
+.hwk .hs i.fut{fill:transparent;stroke:#E3DFD2;stroke-width:1.2}
+.hwk .hs i.pre{opacity:.25}
+.hwk .hs i.today{fill:#FFF3C4;stroke:#F5B700;stroke-width:1.6}
+.hwk.hdays{padding-top:0;padding-bottom:0}.hwk.hdays em{font-style:normal;font-size:10px;color:#A39E8E}
+.hwk.cur{background:#FFF1BF;box-shadow:inset 0 0 0 2px #F5B700;margin-top:3px}
+.hwk.cur .hl{color:#7A5A00;font-weight:700;font-size:12px}
+.hwk.cur .hn{color:#B8860B;font-size:15px}
+.hwk.cur .hs i{width:24px;height:24px}
 .hbar{position:relative;height:18px;border-radius:9px;background:#E3E0D5;overflow:hidden}
 .hbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#FFD54A,#F5B700);border-radius:9px}
 .hbar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:700;line-height:18px}
@@ -180,6 +193,7 @@ thead th.nm{background:var(--t);padding-left:12px}
 .estat{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-left:56px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .estat b{color:var(--ink)}
 .egoal{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-left:56px;font-size:13px;color:var(--muted)}
+.egoal .sep{color:var(--line);margin:0 4px}
 .er .egoal input{width:62px;flex:0 0 62px;min-height:32px;padding:2px 6px;text-align:center}
 .egoal .btn{min-height:32px}
 .bigcard.nc.got{box-shadow:0 0 0 4px #FFD54A,0 0 40px rgba(255,213,74,.6)}
@@ -494,7 +508,7 @@ const DEF=[
 let CATS=[],ALLCATS=[],HAB={},ENABLED=['basic','manner','home','study'];
 function loadCats(cfg){
   CATS=DEF.map(c=>{const saved=cfg&&cfg.cats&&Array.isArray(cfg.cats[c.id])?cfg.cats[c.id]:null;
-    const items=(saved||c.items).filter(it=>it&&typeof it.id==='string'&&typeof it.name==='string').map(it=>({id:it.id,name:String(it.name).slice(0,60),sub:typeof it.sub==='string'?it.sub.slice(0,120):'',img:typeof it.img==='string'?it.img:null,off:it.off===true,goal:(it.goal&&typeof it.goal==='object')?{w:Math.min(90,Math.max(7,Math.round(+it.goal.w)||30)),p:Math.min(100,Math.max(10,Math.round(+it.goal.p)||80)),k:Math.min(30,Math.max(1,Math.round(+it.goal.k)||5))}:null,state:['active','ready','done'].includes(it.state)?it.state:'active',log:Array.isArray(it.log)?it.log.filter(l=>l&&['active','ready','done','off','on'].includes(l.s)&&/^\d{4}-\d{2}-\d{2}$/.test(l.d)).slice(-60):[],days:(Array.isArray(it.days)&&it.days.length===7&&it.days.some(Boolean)&&!it.days.every(Boolean))?it.days.map(Boolean):null}));
+    const items=(saved||c.items).filter(it=>it&&typeof it.id==='string'&&typeof it.name==='string').map(it=>({id:it.id,name:String(it.name).slice(0,60),sub:typeof it.sub==='string'?it.sub.slice(0,120):'',img:typeof it.img==='string'?it.img:null,off:it.off===true,stars:Array.isArray(it.stars)?it.stars.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&+x.n>=1&&+x.n<=20).map(x=>({d:x.d,n:Math.round(+x.n)})).sort((a,b)=>a.d<b.d?-1:1).slice(-30):null,goal:(it.goal&&typeof it.goal==='object')?{w:(+it.goal.w>=1&&+it.goal.w<=8)?Math.round(+it.goal.w):4,p:Math.min(100,Math.max(10,Math.round(+it.goal.p)||80)),k:Math.min(30,Math.max(1,Math.round(+it.goal.k)||5))}:null,state:['active','ready','done'].includes(it.state)?it.state:'active',log:Array.isArray(it.log)?it.log.filter(l=>l&&['active','ready','done','off','on'].includes(l.s)&&/^\d{4}-\d{2}-\d{2}$/.test(l.d)).slice(-60):[],days:(Array.isArray(it.days)&&it.days.length===7&&it.days.some(Boolean)&&!it.days.every(Boolean))?it.days.map(Boolean):null}));
     return {id:c.id,name:c.name,star:c.star,items}});
   HAB={};CATS.forEach(c=>c.items.forEach(it=>HAB[it.id]={...it,cat:c}));
   if(cfg&&Array.isArray(cfg.enabled)){const e=cfg.enabled.filter(x=>DEF.some(c=>c.id===x));if(e.length)ENABLED=e}
@@ -527,50 +541,58 @@ function bonusArr(wk){const b=S.weeks[wk]&&S.weeks[wk].bonus;const a=[0,0,0,0,0,
 function wkEdit(wk){return S.weeks[wk]=S.weeks[wk]&&typeof S.weeks[wk]==='object'?{c:{...checks(wk)},bonus:bonusArr(wk)}:{c:{},bonus:[0,0,0,0,0,0,0]}}
 function wkData(wk){const w=S.weeks[wk]||{};const o={c:w.c||{}};if(Array.isArray(w.bonus)&&w.bonus.some(x=>x>0))o.bonus=w.bonus;return o}
 function todayStars(){const d=nightDate(),wk=monday(d),i=(d.getDay()+6)%7,c=checks(wk);let n=bonusArr(wk)[i];
-  for(const id in c){const h=HAB[id];if(h&&Array.isArray(c[id])&&c[id][i]===1)n+=h.cat.star}return n}
+  const ds=ymd(d);for(const id in c){const h=HAB[id];if(h&&Array.isArray(c[id])&&c[id][i]===1)n+=starOn(h,ds)}return n}
 function isOn(wk,id,i){const a=checks(wk)[id];return Array.isArray(a)&&a[i]===1}
-const GOAL={w:30,p:80,k:5};
+const GOAL={w:4,p:80,k:5};
+function starOn(h,d){let n=((h.cat||(HAB[h.id]||{}).cat)||{star:1}).star;if(h.stars)for(const x of h.stars){if(x.d<=d)n=x.n;else break}return n}
+const starNow=h=>starOn(h,ymd(nightDate()));
 const goalOf=it=>it&&it.goal?it.goal:GOAL;
 function onDate(id,d){const [y,m,dd]=d.split('-').map(Number);const x=new Date(y,m-1,dd);return isOn(monday(x),id,(x.getDay()+6)%7)}
 function dIdx(d){const [y,m,dd]=d.split('-').map(Number);return (new Date(y,m-1,dd).getDay()+6)%7}
-function habitStats(it){const id=it.id,g=goalOf(it),today=ymd(nightDate());
-  // start: first 'active' log or first starred day
+function habitStats(it){const id=it.id,g=goalOf(it),today=ymd(nightDate()),curWk=monday(nightDate());
   let start='';(it.log||[]).forEach(l=>{if(l.s==='active'&&(!start||l.d<start))start=l.d});
   Object.keys(S.weeks).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).forEach(wk=>{const a=checks(wk)[id];if(Array.isArray(a))a.forEach((v,i)=>{if(v===1&&i<7){const d=addDays(wk,i);if(!start||d<start)start=d}})});
   if(!start){start=(it.log&&it.log.length)?today:ITEM_START}
   if(start>today)start=today;
-  const counts=d=>d<today||onDate(id,d); // today counts only once done
-  let tE=0,tD=0;for(let d=start;d<=today;d=addDays(d,1)){if(!dayOn(it,dIdx(d))&&!onDate(id,d))continue;if(!counts(d))continue;tE++;if(onDate(id,d))tD++}
-  const dots=[];let wE=0,wD=0;
-  for(let n=g.w-1;n>=0;n--){const d=addDays(today,-n),on=onDate(id,d),rest=!dayOn(it,dIdx(d))&&!on,isT=d===today;
-    let st=on?'on':rest?'rest':(isT?'today':'miss');dots.push({d,st});
-    if(rest||(isT&&!on))continue;wE++;if(on)wD++}
-  const elig=dots.filter(x=>x.st!=='rest').length; // days that will count in a full window
-  const need=Math.ceil(elig*g.p/100);
+  const startWk=monday(new Date(+start.slice(0,4),+start.slice(5,7)-1,+start.slice(8,10)));
+  let tE=0,tD=0;for(let d=start;d<=today;d=addDays(d,1)){const on=onDate(id,d);if(!dayOn(it,dIdx(d))&&!on)continue;if(d===today&&!on)continue;tE++;if(on)tD++}
+  const weeks=[];let wE=0,wD=0;
+  for(let k=g.w-1;k>=0;k--){const wk=addDays(curWk,-7*k);if(wk<startWk)continue;
+    const days=[];let n=0,e=0;
+    for(let i=0;i<7;i++){const d=addDays(wk,i),on=onDate(id,d),rest=!dayOn(it,i)&&!on;
+      let st=on?'on':d>today?'fut':rest?'rest':d<start?'pre':d===today?'today':'miss';days.push({d,st});
+      if(on){n++;wD++}
+      if(st==='on'||st==='miss'){e++;wE++}}
+    weeks.push({wk,days,n,e,cur:wk===curWk})}
+  const full=weeks.length>=g.w;
+  const need=Math.max(1,Math.ceil(wE*g.p/100));
   let streak=0;for(let n=0;n<400;n++){const d=addDays(today,-n);const on=onDate(id,d);if(on){streak++;continue}if(d===today)continue;if(!dayOn(it,dIdx(d)))continue;break}
-  const rate=elig?wD/elig:0;
-  const level=wD>=need&&need>0?(streak>=g.k?'done':'almost'):null;
-  return {start,tE,tD,wE,wD,elig,need,rate,streak,level,dots,g}}
+  const rate=wE?wD/wE:0;
+  const level=full&&wE&&wD>=need?(streak>=g.k?'done':'almost'):null;
+  return {start,tE,tD,wE,wD,need,rate,streak,level,weeks,full,g}}
+const MSTAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6.1 6.7.8-5 4.6 1.4 6.6L12 17.3l-5.9 3.4 1.4-6.6-5-4.6 6.7-.8z"/></svg>';
 function statBlock(it,mode){const t=habitStats(it),g=t.g;
-  const dots=`<div class="hdots" style="--n:${Math.min(15,g.w)}">${t.dots.map(x=>`<i class="${x.st}" title="${md(x.d)}"></i>`).join('')}</div>`;
+  if(!t.weeks.length)return '';
+  const rows=t.weeks.map(w=>`<div class="hwk${w.cur?' cur':''}"><span class="hl">${w.cur?'이번 주':md(w.wk)+'~'}</span><span class="hs">${w.days.map(x=>`<i class="${x.st}" title="${md(x.d)}">${MSTAR}</i>`).join('')}</span><span class="hn">${w.n}</span></div>`).join('');
   let msg;
   if(t.level==='done')msg=`<div class="hmsg done">🏆 습관 완성! 이제 이건 이현이 거야!</div>`;
   else if(t.level==='almost')msg=`<div class="hmsg almost">🌟 습관 거의 완성! 연속 ${g.k-t.streak}일만 더 하면 완성!</div>`;
-  else msg=`<div class="hmsg">${t.need-t.wD>0?`${t.need-t.wD}일 더 반짝이면 <b>습관 거의 완성</b>!`:'조금만 더!'}</div>`;
-  const pct=Math.min(100,Math.round(t.wD/Math.max(1,t.need)*100));
+  else if(!t.full)msg=`<div class="hmsg">💪 습관 만들기 ${t.weeks.length}주째! ${g.w}주 동안 꾸준히 하면 습관 완성!</div>`;
+  else msg=`<div class="hmsg">${t.need-t.wD}일 더 반짝이면 <b>습관 거의 완성</b>!</div>`;
+  const pct=Math.min(100,Math.round(t.wD/t.need*100));
   return `<div class="hstat${mode==='kid'?' kid':''}">
-    <div class="hhead"><span>최근 ${g.w}일 중 <b>${t.wD}일</b> 반짝!</span>${t.streak?`<span class="hfire">🔥 연속 ${t.streak}일</span>`:''}</div>
-    ${dots}
-    <div class="hbar" aria-label="목표까지 ${pct}%"><i style="width:${pct}%"></i><span>${t.wD} / ${t.need}일</span></div>
+    <div class="hhead"><span>${t.full?'최근 '+g.w+'주':t.weeks.length+'주'} 동안 <b>${t.wD}일</b> 반짝!</span>${t.streak?`<span class="hfire">🔥 연속 ${t.streak}일</span>`:''}</div>
+    <div class="hwks"><div class="hwk hdays"><span class="hl"></span><span class="hs">${DAYS.map(d=>`<em>${d}</em>`).join('')}</span><span class="hn"></span></div>${rows}</div>
+    ${t.full?`<div class="hbar" aria-label="목표까지 ${pct}%"><i style="width:${pct}%"></i><span>${t.wD} / ${t.need}일</span></div>`:''}
     ${msg}</div>`}
 function statLine(it){const t=habitStats(it),g=t.g,LV={done:'<span class="stag done">습관 완성 기준 달성</span>',almost:'<span class="stag ready">습관 거의 완성</span>'};
   return `<span><b>${md(t.start)}</b> 시작 · <b>${t.tE}일</b> 중 <b>${t.tD}일</b> 성공${t.tE?` (${Math.round(t.tD/t.tE*100)}%)`:''}</span>
-   <span>최근 ${g.w}일 <b>${t.wD}/${t.elig}일</b> (${Math.round(t.rate*100)}%)</span><span>🔥 연속 <b>${t.streak}일</b></span>${LV[t.level]||''}`}
+   <span>${t.full?'최근 '+g.w+'주':t.weeks.length+'주째 ('+g.w+'주 기준)'} <b>${t.wD}/${t.wE}일</b> (${Math.round(t.rate*100)}%)</span><span>🔥 연속 <b>${t.streak}일</b></span>${LV[t.level]||''}`}
 function weekStats(wk){
   const c=checks(wk); const byCat={}; const byDay=[0,0,0,0,0,0,0]; let total=0;
   ALLCATS.forEach(cat=>byCat[cat.id]=0);
   for(const id in c){const h=HAB[id];if(!h||!Array.isArray(c[id]))continue;
-    c[id].forEach((v,i)=>{if(v===1&&i<7){byCat[h.cat.id]+=h.cat.star;byDay[i]+=h.cat.star;total+=h.cat.star}})}
+    c[id].forEach((v,i)=>{if(v===1&&i<7){const n=starOn(h,addDays(wk,i));byCat[h.cat.id]+=n;byDay[i]+=n;total+=n}})}
   const bs=bonusArr(wk);let bstar=0;bs.forEach((v,i)=>{bstar+=v;byDay[i]+=v});total+=bstar;
   const w=S.weeks[wk]; const manual=(total===0&&w&&typeof w.total==='number'&&w.total>0);
   if(manual)total=Math.round(w.total);
@@ -607,7 +629,7 @@ function renderCheck(){
   const cat=CATS.find(c=>c.id===S.cat);
   gridWrap.style.setProperty('--c',`var(--c-${cat.id})`); gridWrap.style.setProperty('--t',`var(--t-${cat.id})`);
   const todayIdx=(wk===cur)?(new Date().getDay()+6)%7:-1;
-  let h='<thead><tr><th class="nm">'+cat.name+' · 한 번에 ★'+cat.star+'</th>';
+  let h='<thead><tr><th class="nm">'+cat.name+' · 기본 ★'+cat.star+'</th>';
   DAYS.forEach((d,i)=>h+=`<th class="${i===todayIdx?'today':''}">${d}<small>${md(addDays(wk,i))}</small></th>`);
   h+='<th>별 합계</th></tr>';
   { const bs=bonusArr(wk);
@@ -618,8 +640,8 @@ function renderCheck(){
   const dayCat=[0,0,0,0,0,0,0]; let catTot=0;
   act(cat).forEach(it=>{const id=it.id,name=it.name;
     let row=0;
-    h+=`<tr><td class="nm"><button class="hab" data-card="${id}" aria-label="${esc(name)} 카드 크게 보기">${thumb(it)}<span class="n">${esc(name)}${it.days?`<small class="dtag">${dayTxt(it)}</small>`:''}</span><span class="pp">★${cat.star}</span></button></td>`;
-    for(let i=0;i<7;i++){const on=isOn(wk,id,i); if(on){row+=cat.star;dayCat[i]+=cat.star}
+    h+=`<tr><td class="nm"><button class="hab" data-card="${id}" aria-label="${esc(name)} 카드 크게 보기">${thumb(it)}<span class="n">${esc(name)}${it.days?`<small class="dtag">${dayTxt(it)}</small>`:''}</span><span class="pp">★${starOn(it,addDays(wk,Math.min(6,Math.max(0,todayIdx<0?6:todayIdx))))}</span></button></td>`;
+    for(let i=0;i<7;i++){const on=isOn(wk,id,i); if(on){const sn=starOn(it,addDays(wk,i));row+=sn;dayCat[i]+=sn}
       if(!dayOn(it,i)&&!on){h+=`<td class="cell rest${i>=5?' we':''}" title="${DAYS[i]}요일은 쉬는 날"><span class="restmark">–</span></td>`;continue}
       h+=`<td class="cell${i>=5?' we':''}"><button class="tog${on?' done':''}" data-id="${id}" data-i="${i}" aria-pressed="${on}" aria-label="${esc(name)} ${DAYS[i]}요일">${STAR}</button></td>`}
     catTot+=row; h+=`<td class="sum">${row||''}</td></tr>`;
@@ -696,7 +718,7 @@ function showView(){const v=view();['check','trend','bank','edit'].forEach(k=>{d
 /* ---------- card modal ---------- */
 function openCard(id){const h=HAB[id];if(!h)return;const c=h.cat;
   bigCard.style.setProperty('--c',`var(--c-${c.id})`);bigCard.style.setProperty('--t',`var(--t-${c.id})`);
-  bigCard.innerHTML=`<button class="close" id="cardClose" aria-label="닫기">×</button><div class="bp">${thumb(h,'pimg')}</div><div class="bi"><div class="bt"><span class="tg">${esc(c.name)}</span></div><h3>${esc(h.name)}</h3>${h.sub?`<p>${esc(h.sub)}</p>`:''}<div class="bs">${STAR}별 ${c.star}개</div>${h.state==='active'||h.state==='done'?statBlock(h,'kid'):''}</div>`;
+  bigCard.innerHTML=`<button class="close" id="cardClose" aria-label="닫기">×</button><div class="bp">${thumb(h,'pimg')}</div><div class="bi"><div class="bt"><span class="tg">${esc(c.name)}</span></div><h3>${esc(h.name)}</h3>${h.sub?`<p>${esc(h.sub)}</p>`:''}<div class="bs">${STAR}별 ${starNow(h)}개</div>${h.state==='active'||h.state==='done'?statBlock(h,'kid'):''}</div>`;
   cardOv.hidden=false; document.getElementById('cardClose').focus();}
 cardOv.addEventListener('click',e=>{if(e.target===cardOv||e.target.closest('#cardClose'))cardOv.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){cardOv.hidden=true;pickOv.hidden=true;histOv.hidden=true;if(!night.hidden)closeNight()}});
@@ -704,7 +726,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){cardOv.hidden=true;
 /* ---------- edit ---------- */
 S.ecat='basic'; let pickTarget=null, addImg=null;
 const IMGS=['b01.svg','b05.svg','b10.svg'].concat(Array.from({length:50},(_,i)=>String(i+1).padStart(2,'0')+'.jpg').filter(f=>f!=='31.jpg')).map(f=>'img/'+f);
-function saveCfg(){const cats={};ALLCATS.forEach(c=>cats[c.id]=c.items.map(({id,name,sub,img,off,days,state,log,goal})=>{const o={id,name,sub,img,off,state};if(days)o.days=days;if(goal)o.goal=goal;if(log&&log.length)o.log=log;return o}));const enabled=ENABLED.slice();
+function saveCfg(){const cats={};ALLCATS.forEach(c=>cats[c.id]=c.items.map(({id,name,sub,img,off,days,state,log,goal,stars})=>{const o={id,name,sub,img,off,state};if(days)o.days=days;if(goal)o.goal=goal;if(stars&&stars.length)o.stars=stars;if(log&&log.length)o.log=log;return o}));const enabled=ENABLED.slice();
   loadCats({cats,enabled}); render(); queueWrite('config/items',()=>({cats,enabled}));
   if(JSON.stringify(cats).length>650000)setTimeout(()=>setStatus('가져온 그림이 많아 저장 공간이 거의 찼어요. 안 쓰는 그림은 기존 그림으로 바꿔 주세요',true),600);}
 const BK=[{k:'active',n:'사용 중',d:'별 세기'},{k:'ready',n:'준비 중'},{k:'done',n:'습관 완성'},{k:'off',n:'지운 것'}];
@@ -734,7 +756,7 @@ function renderEdit(){
     <textarea aria-label="설명" data-f="sub" data-id="${it.id}" rows="${Math.max(1,(it.sub.match(/\n/g)||[]).length+1)}" maxlength="120">${esc(it.sub)}</textarea>
     <div class="ops"><button type="button" class="btn" data-mv="-1" data-id="${it.id}" ${k===0?'disabled':''} aria-label="위로">↑</button><button type="button" class="btn" data-mv="1" data-id="${it.id}" ${k===a.length-1?'disabled':''} aria-label="아래로">↓</button><button type="button" class="btn" data-card="${it.id}">보기</button><button type="button" class="btn" data-hist="${it.id}">이력</button>${stBtns(it)}${it.off?'':`<button type="button" class="btn danger" data-off="${it.id}">지우기</button>`}</div>
     ${S.est!=='ready'?`<div class="estat">${statLine(it)}</div>`:''}
-    ${S.est==='active'||S.est==='ready'?`<div class="egoal"><span>습관 완성 기준:</span>최근 <input type="number" inputmode="numeric" min="7" max="90" data-g="w" data-id="${it.id}" value="${goalOf(it).w}" aria-label="기간(일)">일 중 <input type="number" inputmode="numeric" min="10" max="100" data-g="p" data-id="${it.id}" value="${goalOf(it).p}" aria-label="달성률(%)">% 이상 + 연속 <input type="number" inputmode="numeric" min="1" max="30" data-g="k" data-id="${it.id}" value="${goalOf(it).k}" aria-label="연속 일수">일${it.goal?`<button type="button" class="btn small" data-g0="${it.id}">기본값(30일·80%·5일)</button>`:''}</div>`:''}
+    ${S.est==='active'||S.est==='ready'?`<div class="egoal"><span>별</span><input type="number" inputmode="numeric" min="1" max="20" data-sn="${it.id}" value="${starNow({...it,cat:cat})}" aria-label="한 번에 받는 별 개수">개${it.stars&&it.stars.length?'':` <span class="hint">(기본)</span>`}<span class="sep">|</span><span>습관 완성 기준:</span>최근 <input type="number" inputmode="numeric" min="1" max="8" data-g="w" data-id="${it.id}" value="${goalOf(it).w}" aria-label="기간(주)">주 중 <input type="number" inputmode="numeric" min="10" max="100" data-g="p" data-id="${it.id}" value="${goalOf(it).p}" aria-label="달성률(%)">% 이상 + 연속 <input type="number" inputmode="numeric" min="1" max="30" data-g="k" data-id="${it.id}" value="${goalOf(it).k}" aria-label="연속 일수">일${it.goal?`<button type="button" class="btn small" data-g0="${it.id}">기본값(4주·80%·5일)</button>`:''}</div>`:''}
     ${S.est==='active'||S.est==='ready'?`<div class="edays" role="group" aria-label="${esc(it.name)} 하는 요일"><span class="hint">하는 요일</span>${DAYS.map((d,i)=>`<button type="button" class="dchip${dayOn(it,i)?' on':''}${i>=5?' we':''}" data-dday="${it.id}" data-i="${i}" aria-pressed="${dayOn(it,i)}">${d}</button>`).join('')}${it.days?`<button type="button" class="btn small" data-dall="${it.id}">매일로</button>`:'<span class="hint">매일</span>'}</div>`:''}</div>`).join('')||`<p class="hint">${esc(cat.name)}에 ${BK.find(b=>b.k===S.est).n} 카드가 없어요.</p>`;
   addImgBtn.innerHTML=addImg?thumb({img:addImg,name:'+'}):'<span class="thumb">+</span>';
   addImgBtn.style.setProperty('--c',`var(--c-${cat.id})`);
@@ -742,16 +764,16 @@ function renderEdit(){
 function setState(it,st){const d=ymd(nightDate());it.log=(it.log||[]).concat({s:st,d}).slice(-60);}
 function openHist(id){const f=findItem(id);if(!f)return;const it=f.it,c=f.c;
   const wks=Object.keys(S.weeks).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
-  const rows=[];let days=0,first='',last='';
+  const rows=[];let days=0,first='',last='',sum=0;
   wks.forEach(wk=>{const a=checks(wk)[id];if(!Array.isArray(a))return;const n=a.slice(0,7).filter(v=>v===1).length;
-    a.slice(0,7).forEach((v,i)=>{if(v===1){const d=addDays(wk,i);if(!first||d<first)first=d;if(!last||d>last)last=d}});
+    a.slice(0,7).forEach((v,i)=>{if(v===1){const d=addDays(wk,i);sum+=starOn(HAB[id]||{cat:c,stars:it.stars},d);if(!first||d<first)first=d;if(!last||d>last)last=d}});
     if(n||rows.length)rows.push({wk,n})});
   while(rows.length&&!rows[rows.length-1].n)rows.pop();
   days=rows.reduce((a,r)=>a+r.n,0);
   const st=it.off?'off':it.state, STL={active:'사용 중',ready:'준비 중',done:'습관 완성',off:'지운 것'};
   const log=(it.log||[]).slice().reverse();
   histBox.innerHTML=`<div class="row"><span class="cdot" style="background:var(--c-${c.id});width:12px;height:12px;border-radius:50%;display:inline-block"></span><h3>${esc(it.name)}</h3><span class="stag ${st}">${STL[st]}</span><span class="sp"></span><button class="btn" id="histClose">닫기</button></div>
-   <div class="kpis"><div><span class="hint">별 받은 날</span><b>${days}일</b></div><div><span class="hint">받은 별</span><b>★${days*c.star}</b></div><div><span class="hint">처음 받은 날</span><b>${first?md(first):'-'}</b></div><div><span class="hint">마지막 받은 날</span><b>${last?md(last):'-'}</b></div></div>
+   <div class="kpis"><div><span class="hint">별 받은 날</span><b>${days}일</b></div><div><span class="hint">받은 별</span><b>★${sum}</b></div><div><span class="hint">처음 받은 날</span><b>${first?md(first):'-'}</b></div><div><span class="hint">마지막 받은 날</span><b>${last?md(last):'-'}</b></div></div>
    ${it.off||it.state==='ready'?'':statBlock(it,'')}
    <b>상태 변경 이력</b>
    <div>${log.length?log.map(l=>`<div class="hrow"><span class="d">${l.d.replace(/-/g,'.')}</span><span class="stag ${l.s==='on'?'active':l.s}">${STN[l.s]}</span></div>`).join(''):'<p class="hint" style="margin:4px 0">처음부터 사용 중이에요 (기록 시작 전부터).</p>'}</div>
@@ -763,8 +785,12 @@ function findItem(id){for(const c of ALLCATS){const k=c.items.findIndex(i=>i.id=
 function needWrite(){if(!S.canWrite){setStatus('보기 권한이라 바꿀 수 없어요',true);return false}return true}
 eTabs.addEventListener('change',e=>{const el=e.target.closest('[data-en]');if(!el||!needWrite())return;const id=el.dataset.en;
   let en=ALLCATS.map(c=>c.id).filter(x=>x===id?el.checked:ENABLED.includes(x));if(!en.length){el.checked=true;return}ENABLED=en;habCat.innerHTML='';saveCfg();});
-eList.addEventListener('change',e=>{const gi=e.target.closest('[data-g]');if(gi){if(!needWrite())return;const f=findItem(gi.dataset.id);if(!f)return;
-    const g={...goalOf(f.it)},lim={w:[7,90],p:[10,100],k:[1,30]}[gi.dataset.g];let v=Math.round(+gi.value);if(!v)v=GOAL[gi.dataset.g];v=Math.min(lim[1],Math.max(lim[0],v));g[gi.dataset.g]=v;
+eList.addEventListener('change',e=>{const sn=e.target.closest('[data-sn]');if(sn){if(!needWrite())return;const f=findItem(sn.dataset.sn);if(!f)return;
+    let v=Math.round(+sn.value);if(!v||v<1)v=1;if(v>20)v=20;const today=ymd(nightDate());
+    let L=(f.it.stars||[]).filter(x=>x.d!==today);const prev=starOn({cat:f.c,stars:L},today);
+    if(v!==prev)L.push({d:today,n:v});f.it.stars=L.length?L:null;sn.blur();saveCfg();setStatus(`'${f.it.name}' 한 번에 별 ${v}개 (오늘부터 적용)`);return}
+  const gi=e.target.closest('[data-g]');if(gi){if(!needWrite())return;const f=findItem(gi.dataset.id);if(!f)return;
+    const g={...goalOf(f.it)},lim={w:[1,8],p:[10,100],k:[1,30]}[gi.dataset.g];let v=Math.round(+gi.value);if(!v)v=GOAL[gi.dataset.g];v=Math.min(lim[1],Math.max(lim[0],v));g[gi.dataset.g]=v;
     f.it.goal=(g.w===GOAL.w&&g.p===GOAL.p&&g.k===GOAL.k)?null:g;gi.blur();saveCfg();return}
   const el=e.target.closest('[data-f]');if(!el||!needWrite())return;const f=findItem(el.dataset.id);if(!f)return;
   const v=el.value.trim(); if(el.dataset.f==='name'&&!v){el.value=f.it.name;return}
@@ -857,7 +883,7 @@ function nRender(){const h=N.list[N.i];if(!h){nShowPend();return}const c=h.cat,o
   nBar.style.width=(N.i/N.list.length*100)+'%';nCount.textContent=(N.i+1)+' / '+N.list.length;
   nBig.style.setProperty('--c',`var(--c-${c.id})`);nBig.style.setProperty('--t',`var(--t-${c.id})`);nBig.classList.toggle('got',on);
   nBig.innerHTML=`<div class="bp">${thumb(h,'pimg')}</div><div class="bi"><div class="bt"><span class="tg">${esc(c.name)}</span>${on?'<span class="tg" style="background:#F5B700;color:#1F2430">받았어요</span>':''}</div><h3>${esc(h.name)}</h3>${h.sub?`<p>${esc(h.sub)}</p>`:''}${statBlock(h,'kid')}</div>`;
-  nStar.innerHTML=STAR+'별 '+c.star+'개'; nBack.disabled=N.i===0; nBtns(false); nBonusUI(); nShow('card'); if(readOn)play(h.id,h.name.replace(/["“”]/g,''));else{try{speechSynthesis.cancel()}catch(_){};if(VA){VA.onended=null;VA.pause()}}}
+  nStar.innerHTML=STAR+'별 '+starOn(h,addDays(N.wk,N.di))+'개'; nBack.disabled=N.i===0; nBtns(false); nBonusUI(); nShow('card'); if(readOn)play(h.id,h.name.replace(/["“”]/g,''));else{try{speechSynthesis.cancel()}catch(_){};if(VA){VA.onended=null;VA.pause()}}}
 function nBonusUI(){const n=bonusArr(N.wk)[N.di];nBonus.innerHTML=STAR+'보너스 별 +1'+(n?` <small>(오늘 ★${n})</small>`:'')}
 function nAddBonus(){if(!S.canWrite)return;const wk=N.wk,w=wkEdit(wk);w.bonus[N.di]+=1;queueWrite('weeks/'+wk,()=>wkData(wk));
   chime();nBonusUI();nBonus.classList.remove('pop');void nBonus.offsetWidth;nBonus.classList.add('pop');render()}
@@ -882,7 +908,7 @@ function nSet(kind){const h=N.list[N.i];if(!h)return;
   else if(kind==='tmr')play('tmr','괜찮아, 내일은 빛날 거야.',NEXT);
   else{try{speechSynthesis.cancel()}catch(_){};if(VA){VA.onended=null;VA.pause()}setTimeout(NEXT,450)}}
 function nFinish(){let tot=0;const by={},got=[];
-  N.list.forEach(h=>{if(isOn(N.wk,h.id,N.di)){tot+=h.cat.star;by[h.cat.id]=(by[h.cat.id]||0)+h.cat.star;got.push(h)}});
+  N.list.forEach(h=>{if(isOn(N.wk,h.id,N.di)){const sn=starOn(h,addDays(N.wk,N.di));tot+=sn;by[h.cat.id]=(by[h.cat.id]||0)+sn;got.push(h)}});
   const bonusToday=bonusArr(N.wk)[N.di];
   nTotal.textContent=todayStars();
   nChips.innerHTML=CATS.filter(c=>by[c.id]).map(c=>`<span>${esc(c.name)} ★${by[c.id]}</span>`).join('')+(bonusToday?`<span>보너스 ★${bonusToday}</span>`:'');
