@@ -121,6 +121,16 @@ thead th.nm{background:var(--t);padding-left:12px}
 .nbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .syncbtn{background:#1E8E5A;color:#fff;border-color:#1E8E5A;font-weight:700}
 .syncbtn:disabled,.sendbtn:disabled{opacity:.6}
+.nbtn.nmark{background:transparent;border:2px dashed #9BB4FF;color:#C9D6FF;font-size:17px;min-height:44px;padding:8px 18px}
+.nbtn.nmark.on{background:#4C6FD6;border-style:solid;border-color:#4C6FD6;color:#fff}
+.markbtn{background:#4C6FD6;border-color:#4C6FD6;color:#fff;font-weight:700}
+.markbox{border:2px solid #4C6FD6;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.mrow{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.mrow .thumb{width:52px;height:52px}
+.mrow .mn{display:flex;flex-direction:column;gap:4px}
+.mrow .mn small{color:var(--muted)}
+.mrow textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;resize:vertical}
+.mrow .mops{display:flex;flex-direction:column;gap:6px}
 .connban{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#2A3350;border:2px solid #4C8DF0;border-radius:14px;padding:12px 16px;color:#E6ECFF;font-weight:700}
 .connban span{flex:1;min-width:220px;word-break:keep-all}
 .sendbtn{background:transparent;border:2px solid #4C8DF0;color:#4C8DF0;font-weight:700}
@@ -372,6 +382,7 @@ input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var
     <button class="btn syncbtn" id="syncBtn">완료</button>
     <button class="btn sendbtn" id="sendBtn">☁️ 데이터베이스 전송</button>
     <button class="btn" id="connBtn" hidden>기기 연결</button>
+    <button class="btn markbtn" id="markBtn" hidden></button>
     <button class="btn themebtn" id="themeBtn" aria-label="밝은 화면/어두운 화면 바꾸기"></button>
     <span class="todaybadge" id="todayBadge" title="오늘 모은 별"><span class="tk">오늘</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6.1 6.7.8-5 4.6 1.4 6.6L12 17.3l-5.9 3.4 1.4-6.6-5-4.6 6.7-.8z" fill="#F5B700"/></svg><b id="todayN">0</b><span class="tk">개</span></span>
     <span class="status" id="stat">불러오는 중…</span>
@@ -448,6 +459,7 @@ input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var
 
   <section class="panel" id="v-edit" hidden>
     <div class="row"><h2>항목 관리</h2><span class="sp"></span><span class="hint">고친 내용은 칸을 벗어나면 바로 저장돼요</span></div>
+    <div class="markbox" id="markBox" hidden><div class="row"><b>🔖 표시해 둔 카드</b><span class="hint">별 세다가 표시해 둔 카드예요. 메모를 남기고, 처리했으면 [처리 완료]를 눌러 지워 주세요.</span></div><div id="markList"></div></div>
     <div class="tabsetbox"><b>사용할 탭</b><div id="eTabs" class="row"></div><span class="hint">체크한 탭만 체크하기·별 세기·변화 보기에 나와요. 끈 탭의 지난 기록은 그대로 남아요.</span></div>
     <div class="pool"><div class="row"><b>습관 카드 풀</b><span class="sp"></span><span class="hint">칸을 누르면 그 카드들이 아래에 나와요</span></div>
       <div class="scroll"><table class="pooltbl" id="poolTbl"></table></div>
@@ -497,13 +509,14 @@ input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var
       <button class="nbtn later" id="nLater">자기 전에 할 거야</button>
       <button class="nbtn tmr" id="nTmr">내일 반짝해야지</button>
     </div>
-    <div class="nbonusrow"><button class="nbtn ghost small" id="nBack">이전 카드</button><button class="nbtn nbonus" id="nBonus" aria-label="보너스 별 1개 더하기"></button></div>
+    <div class="nbonusrow"><button class="nbtn ghost small" id="nBack">이전 카드</button><button class="nbtn nbonus" id="nBonus" aria-label="보너스 별 1개 더하기"></button><button class="nbtn nmark" id="nMark" aria-pressed="false">🔖 표시해 두기</button></div>
   </div>
   <div class="nstage" id="nEnd" hidden>
     <p class="nsub">오늘 이현이가 반짝인 별은 모두</p>
     <div class="ntotal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6.1 6.7.8-5 4.6 1.4 6.6L12 17.3l-5.9 3.4 1.4-6.6-5-4.6 6.7-.8z" fill="#FFD54A"/></svg><span id="nTotal">0</span><small>개</small></div>
     <div class="nchips" id="nChips"></div>
     <div class="nthumbs" id="nThumbs" hidden></div>
+    <p class="nsub" id="nMarkNote" hidden style="font-size:14px;color:#C9D6FF"></p>
     <button class="gn" id="gnCard" aria-label="굿나잇 카드 뒤집기">
       <span class="gn-in">
         <span class="gn-back"><svg class="gn-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#FFE58A"/></svg><b>Good Night</b><small>카드를 눌러 보세요</small></span>
@@ -932,7 +945,22 @@ function nRender(){const h=N.list[N.i];if(!h){nShowPend();return}const c=h.cat,o
   nBar.style.width=(N.i/N.list.length*100)+'%';nCount.textContent=(N.i+1)+' / '+N.list.length;
   nBig.style.setProperty('--c',`var(--c-${c.id})`);nBig.style.setProperty('--t',`var(--t-${c.id})`);nBig.classList.toggle('got',on);
   nBig.innerHTML=`<div class="bp">${thumb(h,'pimg')}</div><div class="bi"><div class="bt"><span class="tg">${esc(c.name)}</span>${on?'<span class="tg" style="background:#F5B700;color:#1F2430">받았어요</span>':''}</div><h3>${esc(h.name)}</h3>${h.sub?`<p>${esc(h.sub)}</p>`:''}${statBlock(h,'kid')}</div>`;
-  nStar.innerHTML=STAR+'별 '+starOn(h,addDays(N.wk,N.di))+'개'; nBack.disabled=N.i===0; nBtns(false); nBonusUI(); nShow('card'); if(readOn)play(h.id,h.name.replace(/["“”]/g,''));else{try{speechSynthesis.cancel()}catch(_){};if(VA){VA.onended=null;VA.pause()}}}
+  nStar.innerHTML=STAR+'별 '+starOn(h,addDays(N.wk,N.di))+'개'; nBack.disabled=N.i===0; nBtns(false); nBonusUI(); nMarkUI(); nShow('card'); if(readOn)play(h.id,h.name.replace(/["“”]/g,''));else{try{speechSynthesis.cancel()}catch(_){};if(VA){VA.onended=null;VA.pause()}}}
+/* 🔖 표시(1회용 북마크): marks/list = {m:[{k,id,d,note}]} */
+S.marks=[];
+function marksSave(){queueWrite('marks/list',()=>({m:S.marks}))}
+function isMarked(id,d){return S.marks.some(m=>m.id===id&&m.d===d)}
+function nMarkUI(){const h=N.list[N.i];const on=!!h&&isMarked(h.id,addDays(N.wk,N.di));nMark.classList.toggle('on',on);nMark.setAttribute('aria-pressed',on);nMark.textContent=on?'🔖 표시됨':'🔖 표시해 두기'}
+nMark.onclick=()=>{const h=N.list[N.i];if(!h||!S.canWrite)return;const d=addDays(N.wk,N.di);
+  if(isMarked(h.id,d))S.marks=S.marks.filter(m=>!(m.id===h.id&&m.d===d));else S.marks=S.marks.concat({k:Date.now().toString(36)+Math.random().toString(36).slice(2,5),id:h.id,d,note:''});
+  marksSave();nMarkUI();renderMarks()};
+function renderMarks(){const L=S.marks.filter(m=>HAB[m.id]).sort((a,b)=>a.d<b.d?1:-1);
+  markBtn.hidden=!L.length;markBtn.textContent='🔖 '+L.length;markBox.hidden=!L.length;
+  if(markList.contains(document.activeElement))return;
+  markList.innerHTML=L.map(m=>{const h=HAB[m.id];return `<div class="mrow"><button type="button" class="thumbbtn" data-card="${h.id}">${thumb(h)}</button><div class="mn"><b>${esc(h.name)}</b><small>${m.d.replace(/-/g,'.')} (${DAYS[dIdx(m.d)]}) · ${esc(h.cat.name)} · ${isOn(monday(new Date(+m.d.slice(0,4),+m.d.slice(5,7)-1,+m.d.slice(8,10))),h.id,dIdx(m.d))?'별 받음':'별 없음'}</small><textarea rows="2" maxlength="300" placeholder="메모 (예: 내일 다시 이야기하기)" data-mnote="${m.k}">${esc(m.note||'')}</textarea></div><div class="mops"><button type="button" class="btn go" data-mdone="${m.k}">처리 완료</button></div></div>`}).join('')}
+markList.addEventListener('change',e=>{const t=e.target.closest('[data-mnote]');if(!t||!needWrite())return;const m=S.marks.find(x=>x.k===t.dataset.mnote);if(m){m.note=t.value.slice(0,300);t.blur();marksSave()}});
+markList.addEventListener('click',e=>{const b=e.target.closest('[data-mdone]');if(!b||!needWrite())return;const ta=markList.querySelector(`[data-mnote="${b.dataset.mdone}"]`);if(ta)ta.blur();S.marks=S.marks.filter(x=>x.k!==b.dataset.mdone);marksSave();renderMarks();setStatus('처리 완료한 표시를 지웠어요')});
+markBtn.onclick=()=>{location.hash='#edit';setTimeout(()=>markBox.scrollIntoView({behavior:'smooth',block:'start'}),80)};
 function nBonusUI(){const n=bonusArr(N.wk)[N.di];nBonus.innerHTML=STAR+'보너스 별 +1'+(n?` <small>(오늘 ★${n})</small>`:'')}
 function nAddBonus(){if(!S.canWrite)return;const wk=N.wk,w=wkEdit(wk);w.bonus[N.di]+=1;queueWrite('weeks/'+wk,()=>wkData(wk));
   chime();nBonusUI();nBonus.classList.remove('pop');void nBonus.offsetWidth;nBonus.classList.add('pop');render()}
@@ -960,6 +988,7 @@ function nFinish(){let tot=0;const by={},got=[];
   N.list.forEach(h=>{if(isOn(N.wk,h.id,N.di)){const sn=starOn(h,addDays(N.wk,N.di));tot+=sn;by[h.cat.id]=(by[h.cat.id]||0)+sn;got.push(h)}});
   const bonusToday=bonusArr(N.wk)[N.di];
   nTotal.textContent=todayStars();
+  {const mk=S.marks.filter(m=>m.d===addDays(N.wk,N.di)).length;nMarkNote.hidden=!mk;nMarkNote.textContent='🔖 오늘 '+mk+'개 표시해 뒀어요 · 편집 탭에서 볼 수 있어요'}
   nChips.innerHTML=CATS.filter(c=>by[c.id]).map(c=>`<span>${esc(c.name)} ★${by[c.id]}</span>`).join('')+(bonusToday?`<span>보너스 ★${bonusToday}</span>`:'');
   gnCard.classList.remove('flip');
   nThumbs.innerHTML=got.map(h=>thumb(h,'')).join('');
@@ -1070,7 +1099,7 @@ const LDB=(()=>{
     collection:c=>({onSnapshot:cb=>{const f=()=>{const docs=Object.keys(store).filter(k=>k.startsWith(c+'/')).map(mkDoc);cb({docs,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0)}})
   };
 })();
-function validStore(o){return o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>/^(weeks\/\d{4}-\d{2}-\d{2}|bank\/ledger|config\/items)$/.test(k)&&o[k]&&typeof o[k]==='object')}
+function validStore(o){return o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>/^(weeks\/\d{4}-\d{2}-\d{2}|bank\/ledger|config\/items|marks\/list)$/.test(k)&&o[k]&&typeof o[k]==='object')}
 function importStore(o,ask){
   if(!validStore(o)){setStatus('백업 내용이 올바르지 않아요',true);return false}
   if(ask&&Object.keys(LDB.raw()).length&&!confirm('지금 이 아이패드의 기록을 백업 내용으로 바꿀까요?'))return false;
@@ -1110,7 +1139,7 @@ function merge(R){const L=LDB.raw(),LT=LDB.times(),d={},t={};let changed=false;
   Object.keys(LT).forEach(k=>{if(k.includes('#'))t[k]=+LT[k]||0});
   Object.keys(R.t).forEach(k=>{if(k.includes('#')&&(+R.t[k]||0)>=(t[k]||0))t[k]=+R.t[k]||0});
   new Set([...Object.keys(L),...Object.keys(R.d)]).forEach(k=>{
-    if(!/^(weeks\/\d{4}-\d{2}-\d{2}|bank\/ledger|config\/items)$/.test(k))return;
+    if(!/^(weeks\/\d{4}-\d{2}-\d{2}|bank\/ledger|config\/items|marks\/list)$/.test(k))return;
     const lt=+LT[k]||0,rt=+R.t[k]||0;
     const lv=L[k],rv=R.d[k];
     if(k.startsWith('weeks/')&&lv&&rv&&lv.c&&rv.c){ /* cell-by-cell */
@@ -1168,6 +1197,8 @@ bkFile.onchange=async()=>{const f=bkFile.files[0];bkFile.value='';if(!f)return;
   db.doc('config/items').onSnapshot(doc=>{
     const v=doc.exists?doc.data():null; loadCats(v&&typeof v.cats==='object'?v:null); render();
   });
+  db.doc('marks/list').onSnapshot(doc=>{const v=doc.exists?doc.data():null;
+    S.marks=(v&&Array.isArray(v.m))?v.m.filter(m=>m&&typeof m.id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(m.d)).map(m=>({k:String(m.k||Math.random().toString(36).slice(2)),id:m.id,d:m.d,note:typeof m.note==='string'?m.note.slice(0,300):''})).slice(-200):[];renderMarks()});
   db.doc('bank/ledger').onSnapshot(doc=>{
     const v=doc.exists?doc.data():null; S.ledger={out:(v&&Array.isArray(v.out))?v.out:[]}; render();
   });
