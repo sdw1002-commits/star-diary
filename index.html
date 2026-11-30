@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이현이 별 기록장</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#14161D">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="apple-mobile-web-app-title" content="별 기록장">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon.png">
@@ -135,7 +138,7 @@ thead th.nm{background:var(--t);padding-left:12px}
 .nbtn.nbonus.pop{animation:bpop .35s ease}
 @keyframes bpop{50%{transform:scale(1.12)}}
 #grid tr.bonusrow td{color:#1F2430}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media all{:root[data-theme="dark"]{
   #grid tr.bonusrow td{background:#2E2610;color:#FFE9A6;border-color:#F5B700}
   #grid tr.bonusrow td.today{background:#4A3A0C}
   #grid tr.bonusrow td.sum{color:#FFD54A}
@@ -298,6 +301,7 @@ input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var
     <button class="btn nightbtn" id="goNight">오늘 밤 별 세기</button>
     <button class="btn syncbtn" id="syncBtn" hidden>완료</button>
     <button class="btn" id="connBtn" hidden>기기 연결</button>
+    <button class="btn themebtn" id="themeBtn" aria-label="밝은 화면/어두운 화면 바꾸기"></button>
     <span class="todaybadge" id="todayBadge" title="오늘 모은 별"><span class="tk">오늘</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6.1 6.7.8-5 4.6 1.4 6.6L12 17.3l-5.9 3.4 1.4-6.6-5-4.6 6.7-.8z" fill="#F5B700"/></svg><b id="todayN">0</b><span class="tk">개</span></span>
     <span class="status" id="stat">불러오는 중…</span>
   </div>
@@ -943,6 +947,10 @@ function famFromHash(){const m=location.hash.match(/^#family=([A-Za-z0-9]{24,64}
   history.replaceState(null,'',location.pathname+location.search+'#check');showView();return true}
 famFromHash();
 addEventListener('hashchange',()=>{if(famFromHash()){syncUI();syncNow(false)}});
+function themeUI(){const d=document.documentElement.getAttribute('data-theme')!=='light';themeBtn.textContent=d?'☀️ 밝게':'🌙 어둡게';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#14161D':'#F6F7FB'}
+themeBtn.onclick=()=>{const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(_){}themeUI();render()};
+themeUI();
 function syncUI(){syncBtn.hidden=!FAM;famBox.hidden=!FAM;connBtn.hidden=!!FAM}
 connBtn.onclick=()=>{const v=prompt('받은 연결 링크(또는 코드)를 붙여 넣어 주세요');if(!v)return;
   const m=v.trim().match(/(?:family=)?([A-Za-z0-9]{24,64})\s*$/);if(!m){alert('연결 링크가 올바르지 않아요. 링크 전체를 다시 붙여 넣어 주세요.');return}
