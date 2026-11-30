@@ -166,6 +166,20 @@ thead th.nm{background:var(--t);padding-left:12px}
 .hhead{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:15px;flex-wrap:wrap}
 .hhead b{font-size:18px;color:#B8860B}
 .hfire{background:#FFE3D1;color:#B4530A;border-radius:99px;padding:1px 8px;font-weight:700;font-size:14px}
+.hgrid{display:flex;flex-direction:column;gap:4px}
+.hrow2{display:grid;grid-template-columns:repeat(14,1fr);gap:1px;align-items:center}
+.hrow2>i,.hcur>i{display:block;aspect-ratio:1;fill:#DDD8CA}
+.hrow2 i svg{width:100%;height:100%;display:block}
+.hrow2 i.on{fill:#F5B700;filter:drop-shadow(0 0 2px rgba(245,183,0,.5))}
+.hrow2 i.rest,.hrow2 i.fut{fill:transparent;stroke:#CFCABA;stroke-width:1.3}
+.hrow2 i.rest{stroke-dasharray:2 2}
+.hrow2 i.pre{opacity:.25}
+.hrow2 i.today{fill:#FFF3C4;stroke:#F5B700;stroke-width:1.8}
+.hcur{grid-column:span 7;display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#FFF1BF;box-shadow:inset 0 0 0 2px #F5B700;border-radius:8px;padding:2px}
+.hblank{grid-column:span 7}
+.hcurlbl{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:#7A5A00}
+.hcurlbl b{color:#B8860B}
+.hcurkey{width:18px;height:10px;border-radius:4px;background:#FFF1BF;box-shadow:inset 0 0 0 2px #F5B700}
 .hwks{display:flex;flex-direction:column;gap:2px}
 .hwk{display:grid;grid-template-columns:52px 1fr 22px;align-items:center;gap:4px;padding:2px 4px;border-radius:8px}
 .hwk .hl{font-size:11px;color:#8A8577;white-space:nowrap}
@@ -587,7 +601,10 @@ function habitStats(it){const id=it.id,g=goalOf(it),today=ymd(nightDate()),curWk
 const MSTAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6.1 6.7.8-5 4.6 1.4 6.6L12 17.3l-5.9 3.4 1.4-6.6-5-4.6 6.7-.8z"/></svg>';
 function statBlock(it,mode){const t=habitStats(it),g=t.g;
   if(!t.weeks.length)return '';
-  const rows=t.weeks.map(w=>`<div class="hwk${w.cur?' cur':''}"><span class="hl">${w.cur?'이번 주':md(w.wk)+'~'}</span><span class="hs">${w.days.map(x=>`<i class="${x.st}" title="${md(x.d)}">${MSTAR}</i>`).join('')}</span><span class="hn">${w.n}</span></div>`).join('');
+  const wkHtml=w=>{const st=w.days.map(x=>`<i class="${x.st}" title="${md(x.d)}">${MSTAR}</i>`).join('');return w.cur?`<span class="hcur" title="이번 주">${st}</span>`:st};
+  const ws=t.weeks.length%2?[null,...t.weeks]:t.weeks.slice();
+  let rows='';for(let r=0;r<ws.length;r+=2)rows+=`<div class="hrow2">${ws.slice(r,r+2).map(w=>w?wkHtml(w):'<span class="hblank"></span>').join('')}</div>`;
+  const cw=t.weeks.find(w=>w.cur);
   let msg;
   if(t.level==='done')msg=`<div class="hmsg done">🏆 습관 완성! 이제 이건 이현이 거야!</div>`;
   else if(t.level==='almost')msg=`<div class="hmsg almost">🌟 습관 거의 완성! 연속 ${g.k-t.streak}일만 더 하면 완성!</div>`;
@@ -596,7 +613,8 @@ function statBlock(it,mode){const t=habitStats(it),g=t.g;
   const pct=Math.min(100,Math.round(t.wD/t.need*100));
   return `<div class="hstat${mode==='kid'?' kid':''}">
     <div class="hhead"><span>${t.full?'최근 '+g.w+'주':t.weeks.length+'주'} 동안 <b>${t.wD}일</b> 반짝!</span>${t.streak?`<span class="hfire">🔥 연속 ${t.streak}일</span>`:''}</div>
-    <div class="hwks"><div class="hwk hdays"><span class="hl"></span><span class="hs">${DAYS.map(d=>`<em>${d}</em>`).join('')}</span><span class="hn"></span></div>${rows}</div>
+    <div class="hgrid">${rows}</div>
+    ${cw?`<div class="hcurlbl"><span class="hcurkey"></span>이번 주 <b>${cw.n}일</b></div>`:''}
     ${t.full?`<div class="hbar" aria-label="목표까지 ${pct}%"><i style="width:${pct}%"></i><span>${t.wD} / ${t.need}일</span></div>`:''}
     ${msg}</div>`}
 const GOPT={w:[2,3,4,6,8],p:[60,70,80,90,100],k:[3,5,7,10,14]};
